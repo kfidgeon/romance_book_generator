@@ -8,7 +8,7 @@ set_site_information(
     author="Keira Fidgeon",
     description="Generates a book based off selected characteristics",
     sources="Drafter Docs",
-    planning=["CS1 Final Project 1_ Design.pdf",'CS1 Final Project 0_ Pick a Problem.pdf'],
+    planning=["CS1 Final Project 1_ Design.pdf",'CS1 Final Project 0_ Pick a Problem.pdf','CS1 Final Project 3_ Feedback.pdf','CS1 Final Project 4_ Update.pdf'],
     links=[]
 )
 hide_debug_information()
