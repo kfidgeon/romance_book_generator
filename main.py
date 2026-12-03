@@ -30,6 +30,7 @@ class State:
     selected_tropes: list[str]
     recommended_book: Book | None
     recommendation_count: int
+    recommendation_history: list[Book]
 
 
 add_website_css("body", """
@@ -87,6 +88,17 @@ add_website_css("button", """
 
 add_website_css("div:has(> button)", """
     text-align: center;
+""")
+
+add_website_css(".history-card", """
+    background-color: #ffe4ed;
+    border: 2px solid #f4a6c1;
+    border-radius: 18px;
+    padding: 20px;
+    margin: 15px auto;
+    width: 80%;
+    text-align: center;
+    box-shadow: 2px 3px 8px rgba(214, 51, 132, 0.15);
 """)
 
 books = [
@@ -537,6 +549,18 @@ assert_equal(
 assert_equal(
     filter_books(books, ["Nonexistent Genre"], ["Nonexistent Trope"]),
     [])
+@route
+def start_over(state: State) -> Page:
+    '''
+    Resets all user selections and recommendation history.
+    '''
+    state.selected_genres = []
+    state.selected_tropes = []
+    state.recommended_book = None
+    state.recommendation_count = 0
+    state.recommendation_history = []
+
+    return index(state)
 
 @route
 def index(state:State)->Page:
@@ -574,13 +598,13 @@ def genre_page(state:State)->Page:
         "Contemporary Romance",
 
         RelatedCheckBox("picks", "Historical Romance"),
-        "Historical Romance",
+        "Historical Romance","\n",
 
-        RelatedCheckBox("picks", "Fantasy Romance"),
+        RelatedCheckBox("picks", "Fantasy Romance"), 
         "Fantasy Romance",
 
         RelatedCheckBox("picks", "Paranormal Romance"),
-        "Paranormal Romance",
+        "Paranormal Romance","\n",
 
         RelatedCheckBox("picks", "Romantic Comedy"),
         "Romantic Comedy",
@@ -589,7 +613,7 @@ def genre_page(state:State)->Page:
         "Young Adult Romance",
 
         RelatedCheckBox("picks", "New Adult Romance"),
-        "New Adult Romance",
+        "New Adult Romance","\n",
 
         RelatedCheckBox("picks", "LGBTQ+ Romance"),
         "LGBTQ+ Romance",
@@ -598,13 +622,13 @@ def genre_page(state:State)->Page:
         "Romantic Suspense",
 
         RelatedCheckBox("picks", "Dark Romance"),
-        "Dark Romance",
+        "Dark Romance","\n",
 
         RelatedCheckBox("picks", "Sports Romance"),
         "Sports Romance",
 
         RelatedCheckBox("picks", "Science Fiction Romance"),
-        "Science Fiction Romance",
+        "Science Fiction Romance","\n",
 
         RelatedCheckBox("picks", "Gothic Romance"),
         "Gothic Romance",
@@ -613,7 +637,7 @@ def genre_page(state:State)->Page:
         "Small-Town Romance",
 
         RelatedCheckBox("picks", "Workplace Romance"),
-        "Workplace Romance",
+        "Workplace Romance","\n",
 
         RelatedCheckBox("picks", "Western Romance"),
         "Western Romance",
@@ -661,7 +685,7 @@ def trope_page(state:State)->Page:
         "Enemies to Lovers",
 
         RelatedCheckBox("picks", "Friends to Lovers"),
-        "Friends to Lovers",
+        "Friends to Lovers","\n",
 
         RelatedCheckBox("picks", "Rivals to Lovers"),
         "Rivals to Lovers",
@@ -670,7 +694,7 @@ def trope_page(state:State)->Page:
         "Grumpy x Sunshine",
 
         RelatedCheckBox("picks", "Opposites Attract"),
-        "Opposites Attract",
+        "Opposites Attract","\n",
 
         RelatedCheckBox("picks", "Forced Proximity"),
         "Forced Proximity",
@@ -679,13 +703,13 @@ def trope_page(state:State)->Page:
         "Fake Dating",
 
         RelatedCheckBox("picks", "Fake Engagement"),
-        "Fake Engagement",
+        "Fake Engagement","\n",
 
         RelatedCheckBox("picks", "Marriage of Convenience"),
         "Marriage of Convenience",
 
         RelatedCheckBox("picks", "Arranged Marriage"),
-        "Arranged Marriage",
+        "Arranged Marriage","\n",
 
         RelatedCheckBox("picks", "Second Chance Romance"),
         "Second Chance Romance",
@@ -694,7 +718,7 @@ def trope_page(state:State)->Page:
         "Slow Burn",
 
         RelatedCheckBox("picks", "Love Triangle"),
-        "Love Triangle",
+        "Love Triangle","\n",
 
         RelatedCheckBox("picks", "Forbidden Love"),
         "Forbidden Love",
@@ -706,7 +730,7 @@ def trope_page(state:State)->Page:
         "One Bed",
 
         RelatedCheckBox("picks", "He Falls First"),
-        "He Falls First",
+        "He Falls First","\n",
 
         RelatedCheckBox("picks", "She Falls First"),
         "She Falls First",
@@ -718,7 +742,7 @@ def trope_page(state:State)->Page:
         "Found Family",
 
         RelatedCheckBox("picks", "Small-Town Romance"),
-        "Small-Town Romance",
+        "Small-Town Romance","\n",
 
         RelatedCheckBox("picks", "Secret Identity"),
         "Secret Identity",
@@ -756,7 +780,6 @@ def recommendation_page(state:State)->Page:
     displays its title, author, genres, and tropes.
     Also gives the user the option to get another recommendation
     or return to the home page.
-    Also returns the number of recomendations the user is receiving
     '''
     matching_books = filter_books(
         state.books,
@@ -767,13 +790,13 @@ def recommendation_page(state:State)->Page:
         return Page(state,[
             Header("No Matching Books :("),
             "We are so sorry!",
-            Button("Start Over","index")
+            Button("Start Over","start_over")
             ])
     
     state.recommended_book = random.choice(matching_books)
     state.recommendation_count += 1
     book = state.recommended_book
-    
+    state.recommendation_history.append(book)
     
     return Page(state, [
         Header("💕 Your Book Match! 💕"),
@@ -787,7 +810,8 @@ def recommendation_page(state:State)->Page:
         "\n",
         "Books recommended so far: " + str(state.recommendation_count),
         Button("New Recommendation", "new_recommendation_page"),
-        Button("Start Over", "index")
+        Button("♡ View My History ♡", "history_page"),
+        Button("Start Over", "start_over")
     ])
 
 @route
@@ -800,7 +824,37 @@ def new_recommendation_page(state: State) -> Page:
     '''
     return recommendation_page(state)
 
-
+@route
+def history_page(state: State) -> Page:
+    '''
+    Shows all the books that have been recommended to the user
+    '''
+    content = [
+        Header("Recommendation History <3"),
+        "Here are all the books that have been recommended to you!",
+        "\n",
+        "\n"
+        ]
+        
+    for book in state.recommendation_history:
+        content.append(
+            Div(
+                [
+                    Header(book.title),
+                    "By: " + book.author,
+                    "\n",
+                    "Genres: " + ", ".join(book.genres),
+                    "\n",
+                    "Tropes: " + ", ".join(book.tropes)
+                ],
+                classes="history-card"
+            )
+        )
+    content.append(Button("Recommendations!", "recommendation_page"))
+    content.append(Button("Start Over", "start_over"))
+                
+    return Page(state,content)
+                
 assert_equal(
     filter_books(books, ["Contemporary Romance"], ["Enemies to Lovers"]),
     [book for book in books if "Contemporary Romance" in book.genres
@@ -812,23 +866,23 @@ assert_equal(
     []
 )
 
-state = State(books, [], [], None,0)
+state = State(books, [], [], None,0,[])
 save_genres(state, ["Contemporary Romance"])
 assert_equal(state.selected_genres, ["Contemporary Romance"])
 
 
-state = State(books, [], [], None,0)
+state = State(books, [], [], None,0,[])
 save_genres(state, [])
 assert_equal(state.selected_genres, GENRES)
 
 
-state = State(books, ["Contemporary Romance"], [], None,0)
+state = State(books, ["Contemporary Romance"], [], None,0,[])
 save_tropes(state, ["Enemies to Lovers"])
 assert_equal(state.selected_tropes, ["Enemies to Lovers"])
 
 
-state = State(books, ["Contemporary Romance"], [], None,0)
+state = State(books, ["Contemporary Romance"], [], None,0,[])
 save_tropes(state, [])
 assert_equal(state.selected_tropes, TROPES)
 
-start_server(State(books,[],[],None,0))
+start_server(State(books,[],[],None,0,[]))
